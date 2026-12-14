@@ -7,11 +7,11 @@ import javafx.stage.Stage;
 
 import java.io.IOException;
 
-public class memoriaApplication extends Application {
+public class MemoriaApplication extends Application {
     @Override
     public void start(Stage stage) throws IOException {
-        FXMLLoader fxmlLoader = new FXMLLoader(memoriaApplication.class.getResource("view/memoria-view.fxml"));
-        Scene scene = new Scene(fxmlLoader.load(), 320, 240);
+        FXMLLoader fxmlLoader = new FXMLLoader(MemoriaApplication.class.getResource("view/memoria-view.fxml"));
+        Scene scene = new Scene(fxmlLoader.load(), 790, 630);
         stage.setTitle("Bloques de memoria");
         stage.setScene(scene);
         stage.show();
