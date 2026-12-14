@@ -1,6 +1,7 @@
 package co.edu.univalle.poe.mvc.controller;
 
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -37,6 +38,14 @@ public class MemoriaController {
     private int parejasEncontradas = 0;
     private int intentos = 0;
 
+    private int filaPrimero = -1;
+    private int colPrimero = -1;
+    private int filaFallido1 = -1;
+    private int colFallido1 = -1;
+    private int filaFallido2 = -1;
+    private int colFallido2 = -1;
+    private boolean partidaActiva = false;
+
     @FXML
     public void initialize() {
         cmbNivel.getItems().setAll("Fácil", "Intermedio", "Avanzado");
@@ -68,21 +77,28 @@ public class MemoriaController {
 
         intentos = 0;
         parejasEncontradas = 0;
+        filaPrimero = -1;
+        colPrimero = -1;
+        limpiarIndicesFallidos();
+        partidaActiva = true;
 
         prepararTablero(filasActual, columnasActual, totalParejas);
         actualizarEncabezado(nivel);
         btnGuardarPartida.setDisable(false);
-        lblMensaje.setText("Tablero generado. Selecciona el primer bloque.");
+        lblMensaje.setText("Selecciona el primer bloque.");
     }
 
     @FXML
     public void guardarPartida() {
+        if (!partidaActiva || filaPrimero != -1) {
+            return;
+        }
         lblMensaje.setText("Pendiente de conectar serialización.");
     }
 
     @FXML
     public void continuarPartida() {
-        lblMensaje.setText("Pendiente archivo guardado.");
+        lblMensaje.setText("Pendiente de cargar archivo guardado.");
     }
 
     private void prepararTablero(int filas, int columnas, int parejas) {
@@ -113,10 +129,99 @@ public class MemoriaController {
                 btn.setPrefSize(tamBoton, tamBoton);
                 aplicarEstiloOculto(btn);
 
+                final int fila = f;
+                final int col = c;
+                btn.setOnAction(event -> manejarClicBloque(fila, col));
+
                 botonesTablero[f][c] = btn;
                 gridTablero.add(btn, c, f);
             }
         }
+    }
+
+    private void manejarClicBloque(int fila, int col) {
+        if (!partidaActiva || emparejados[fila][col]) {
+            return;
+        }
+
+        // Si había una pareja fallida del turno anterior, ocultarla antes de seguir
+        if (filaFallido1 != -1) {
+            ocultarParFallidoAnterior();
+        }
+
+        if (fila == filaPrimero && col == colPrimero) {
+            return;
+        }
+
+        Button btnActual = botonesTablero[fila][col];
+        btnActual.setText(simbolosTablero[fila][col]);
+        aplicarEstiloVolteado(btnActual);
+
+        // Primer bloque del turno
+        if (filaPrimero == -1) {
+            filaPrimero = fila;
+            colPrimero = col;
+            btnGuardarPartida.setDisable(true);
+            lblMensaje.setText("Selecciona el segundo bloque.");
+            return;
+        }
+
+        // Segundo bloque del turno
+        intentos++;
+        String nivel = cmbNivel.getValue() != null ? cmbNivel.getValue() : "Fácil";
+
+        if (simbolosTablero[filaPrimero][colPrimero].equals(simbolosTablero[fila][col])) {
+            emparejados[filaPrimero][colPrimero] = true;
+            emparejados[fila][col] = true;
+            parejasEncontradas++;
+
+            Button btnPrimero = botonesTablero[filaPrimero][colPrimero];
+            btnPrimero.setText(simbolosTablero[filaPrimero][colPrimero] + " ✓");
+            btnActual.setText(simbolosTablero[fila][col] + " ✓");
+            aplicarEstiloEmparejado(btnPrimero);
+            aplicarEstiloEmparejado(btnActual);
+
+            filaPrimero = -1;
+            colPrimero = -1;
+            actualizarEncabezado(nivel);
+
+            if (parejasEncontradas == totalParejas) {
+                partidaActiva = false;
+                btnGuardarPartida.setDisable(true);
+                lblMensaje.setText("¡Felicidades! Completaste el nivel en " + intentos + " intentos.");
+                mostrarAlerta(Alert.AlertType.INFORMATION, "¡Partida completada!",
+                        "Encontraste todas las parejas en " + intentos + " intentos.");
+            } else {
+                btnGuardarPartida.setDisable(false);
+                lblMensaje.setText("¡Pareja encontrada! Selecciona el siguiente bloque.");
+            }
+        } else {
+            actualizarEncabezado(nivel);
+            filaFallido1 = filaPrimero;
+            colFallido1 = colPrimero;
+            filaFallido2 = fila;
+            colFallido2 = col;
+
+            filaPrimero = -1;
+            colPrimero = -1;
+            btnGuardarPartida.setDisable(false);
+            lblMensaje.setText("No coinciden. Selecciona otro bloque para continuar.");
+        }
+    }
+
+    private void ocultarParFallidoAnterior() {
+        botonesTablero[filaFallido1][colFallido1].setText("?");
+        botonesTablero[filaFallido2][colFallido2].setText("?");
+        aplicarEstiloOculto(botonesTablero[filaFallido1][colFallido1]);
+        aplicarEstiloOculto(botonesTablero[filaFallido2][colFallido2]);
+        limpiarIndicesFallidos();
+    }
+
+    private void limpiarIndicesFallidos() {
+        filaFallido1 = -1;
+        colFallido1 = -1;
+        filaFallido2 = -1;
+        colFallido2 = -1;
     }
 
     private void actualizarEncabezado(String nivel) {
@@ -128,5 +233,23 @@ public class MemoriaController {
     private void aplicarEstiloOculto(Button btn) {
         btn.setStyle("-fx-background-color: #f3f4f6; -fx-border-color: #d1d5db; -fx-border-radius: 10; " +
                 "-fx-background-radius: 10; -fx-font-size: 20px; -fx-text-fill: #4b5563; -fx-cursor: hand;");
+    }
+
+    private void aplicarEstiloVolteado(Button btn) {
+        btn.setStyle("-fx-background-color: #fce8ee; -fx-border-color: #9e1b42; -fx-border-radius: 10; " +
+                "-fx-background-radius: 10; -fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #9e1b42;");
+    }
+
+    private void aplicarEstiloEmparejado(Button btn) {
+        btn.setStyle("-fx-background-color: #e6f4ea; -fx-border-color: #34a853; -fx-border-radius: 10; " +
+                "-fx-background-radius: 10; -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #1f2937;");
+    }
+
+    private void mostrarAlerta(Alert.AlertType tipo, String titulo, String contenido) {
+        Alert alerta = new Alert(tipo);
+        alerta.setTitle(titulo);
+        alerta.setHeaderText(null);
+        alerta.setContentText(contenido);
+        alerta.showAndWait();
     }
 }
