@@ -1,5 +1,11 @@
 package co.edu.univalle.poe.mvc.controller;
 
+import co.edu.univalle.poe.mvc.model.Bloque;
+import co.edu.univalle.poe.mvc.model.Nivel;
+import co.edu.univalle.poe.mvc.model.Tablero;
+import co.edu.univalle.poe.mvc.model.Partida;
+import co.edu.univalle.poe.mvc.model.GestorPartida;
+
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -12,7 +18,19 @@ import javafx.util.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.io.IOException;
+import java.io.FileNotFoundException;
 
+/**
+ * Clase encargada de conectar la interfaz gráfica con
+ * el modelo del juego Bloques de memoria, gestionar los
+ * eventos y actualizar el estado visible de la partida.
+ *
+ * @author Anderson Yesid Romero Rodríguez
+ * @author Javier Mauricio Patiño Chapues
+ * @version 1.0
+ * Fecha: 14/12/2026
+ */
 public class MemoriaController {
 
     @FXML private ComboBox<String> cmbNivel;
@@ -25,112 +43,149 @@ public class MemoriaController {
     @FXML private Label lblMensaje;
     @FXML private GridPane gridTablero;
 
-    private static final String[] SIMBOLOS = {
-            "★", "◆", "●", "▲", "■", "♥",
-            "♦", "♣", "♠", "☀", "☾", "⚡"
-    };
-
     private Button[][] botonesTablero;
-    private String[][] simbolosTablero;
-    private boolean[][] emparejados;
+    private Partida partida;
+    private final GestorPartida gestorPartida = new GestorPartida();
+    private PauseTransition pausa;
 
-    private int filasActual = 2;
-    private int columnasActual = 4;
-    private int totalParejas = 4;
-    private int parejasEncontradas = 0;
-    private int intentos = 0;
-
-    private int filaPrimero = -1;
-    private int colPrimero = -1;
-    private boolean enPausa = false;
-    private boolean partidaActiva = false;
-
+    // Configuración inicial de la interfaz.
     @FXML
     public void initialize() {
-        cmbNivel.getItems().setAll("Fácil", "Intermedio", "Avanzado");
+        cmbNivel.getItems().setAll(
+                "Fácil", "Intermedio", "Avanzado"
+        );
+
         cmbNivel.setValue("Fácil");
+
         btnGuardarPartida.setDisable(true);
     }
 
+    // Inicia una nueva partida según el nivel seleccionado.
     @FXML
     public void iniciarNuevaPartida() {
-        String nivel = cmbNivel.getValue() != null ? cmbNivel.getValue() : "Fácil";
+        detenerPausa();
 
-        switch (nivel) {
-            case "Intermedio":
-                filasActual = 4;
-                columnasActual = 4;
-                totalParejas = 8;
-                break;
-            case "Avanzado":
-                filasActual = 4;
-                columnasActual = 6;
-                totalParejas = 12;
-                break;
-            default:
-                filasActual = 2;
-                columnasActual = 4;
-                totalParejas = 4;
-                break;
+        Nivel nivel;
+
+        String seleccion = cmbNivel.getValue();
+
+        if ("Intermedio".equals(seleccion)) {
+            nivel = Nivel.INTERMEDIO;
+
+        } else if ("Avanzado".equals(seleccion)) {
+            nivel = Nivel.AVANZADO;
+
+        } else {
+            nivel = Nivel.FACIL;
         }
 
-        intentos = 0;
-        parejasEncontradas = 0;
-        filaPrimero = -1;
-        colPrimero = -1;
-        enPausa = false;
-        partidaActiva = true;
+        partida = new Partida(nivel);
 
-        prepararTablero(filasActual, columnasActual, totalParejas);
-        actualizarEncabezado(nivel);
-        btnGuardarPartida.setDisable(false);
+        prepararTablero();
+        actualizarVista();
+
         lblMensaje.setText("Selecciona el primer bloque.");
     }
 
+    // Guarda la partida actual en el archivo binario.
     @FXML
     public void guardarPartida() {
-        if (!partidaActiva || enPausa || filaPrimero != -1) {
+        if (partida == null || !partida.puedeGuardar()) {
+            lblMensaje.setText(
+                    "La partida no se puede guardar en este momento."
+            );
+
             return;
         }
-        lblMensaje.setText("Pendiente de conectar serialización.");
+
+        try {
+            gestorPartida.guardarPartida(partida);
+
+            lblMensaje.setText("Partida guardada correctamente.");
+
+            mostrarAlerta(
+                    Alert.AlertType.INFORMATION,
+                    "Partida guardada",
+                    "La partida se guardó correctamente."
+            );
+
+        } catch (IOException e) {
+
+            mostrarAlerta(
+                    Alert.AlertType.ERROR,
+                    "Error al guardar",
+                    "No se pudo guardar la partida: " + e.getMessage()
+            );
+        }
     }
 
+    // Recupera una partida desde el archivo binario.
     @FXML
     public void continuarPartida() {
-        lblMensaje.setText("Pendiente de cargar archivo guardado.");
+
+        try {
+            Partida partidaRecuperada = gestorPartida.cargarPartida();
+
+            detenerPausa();
+
+            partida = partidaRecuperada;
+
+            cmbNivel.setValue(partida.getNivel().getNombre());
+
+            prepararTablero();
+            actualizarVista();
+
+            lblMensaje.setText(
+                    "Partida recuperada. Selecciona el primer bloque."
+            );
+
+        } catch (FileNotFoundException e) {
+
+            mostrarAlerta(
+                    Alert.AlertType.WARNING,
+                    "Sin partida guardada",
+                    "No hay una partida guardada."
+            );
+
+        } catch (IOException | ClassNotFoundException | RuntimeException e) {
+
+            mostrarAlerta(
+                    Alert.AlertType.ERROR,
+                    "Error al recuperar",
+                    "No se pudo recuperar la partida. "
+                            + "El archivo puede ser inválido o estar dañado."
+            );
+        }
     }
 
-    private void prepararTablero(int filas, int columnas, int parejas) {
+    // Genera los botones que representan los bloques.
+    private void prepararTablero() {
+
         gridTablero.getChildren().clear();
         gridTablero.getColumnConstraints().clear();
         gridTablero.getRowConstraints().clear();
 
-        botonesTablero = new Button[filas][columnas];
-        simbolosTablero = new String[filas][columnas];
-        emparejados = new boolean[filas][columnas];
+        Tablero tablero = partida.getTablero();
 
-        List<String> listaSimbolos = new ArrayList<>();
-        for (int i = 0; i < parejas; i++) {
-            listaSimbolos.add(SIMBOLOS[i]);
-            listaSimbolos.add(SIMBOLOS[i]);
-        }
-        Collections.shuffle(listaSimbolos);
+        int filas = tablero.getFilas();
+        int columnas = tablero.getColumnas();
+
+        botonesTablero = new Button[filas][columnas];
 
         double tamBoton = (columnas == 6) ? 72.0 : 88.0;
-        int indice = 0;
 
         for (int f = 0; f < filas; f++) {
             for (int c = 0; c < columnas; c++) {
-                simbolosTablero[f][c] = listaSimbolos.get(indice++);
-                emparejados[f][c] = false;
-
                 Button btn = new Button("?");
                 btn.setPrefSize(tamBoton, tamBoton);
                 aplicarEstiloOculto(btn);
 
                 final int fila = f;
-                final int col = c;
-                btn.setOnAction(event -> manejarClicBloque(fila, col));
+                final int columna = c;
+
+                btn.setOnAction(
+                        event -> manejarClicBloque(fila, columna)
+                );
 
                 botonesTablero[f][c] = btn;
                 gridTablero.add(btn, c, f);
@@ -138,88 +193,91 @@ public class MemoriaController {
         }
     }
 
-    private void manejarClicBloque(int fila, int col) {
-        if (!partidaActiva || enPausa || emparejados[fila][col]) {
-            return;
-        }
-        if (fila == filaPrimero && col == colPrimero) {
-            return;
-        }
-
-        Button btnActual = botonesTablero[fila][col];
-        btnActual.setText(simbolosTablero[fila][col]);
-        aplicarEstiloVolteado(btnActual);
-
-        // Primer bloque del turno
-        if (filaPrimero == -1) {
-            filaPrimero = fila;
-            colPrimero = col;
-            btnGuardarPartida.setDisable(true);
-            lblMensaje.setText("Selecciona el segundo bloque.");
+    // Procesa el evento al seleccionar un bloque.
+    private void manejarClicBloque(int fila, int columna) {
+        if (partida == null
+                || !partida.isPartidaActiva()
+                || partida.isEnPausa()) {
             return;
         }
 
-        // Segundo bloque del turno
-        intentos++;
-        String nivel = cmbNivel.getValue() != null ? cmbNivel.getValue() : "Fácil";
+        String mensaje = partida.seleccionarBloque(fila, columna);
 
-        if (simbolosTablero[filaPrimero][colPrimero].equals(simbolosTablero[fila][col])) {
-            emparejados[filaPrimero][colPrimero] = true;
-            emparejados[fila][col] = true;
-            parejasEncontradas++;
+        lblMensaje.setText(mensaje);
 
-            Button btnPrimero = botonesTablero[filaPrimero][colPrimero];
-            btnPrimero.setText(simbolosTablero[filaPrimero][colPrimero] + " ✓");
-            btnActual.setText(simbolosTablero[fila][col] + " ✓");
-            aplicarEstiloEmparejado(btnPrimero);
-            aplicarEstiloEmparejado(btnActual);
+        actualizarVista();
 
-            filaPrimero = -1;
-            colPrimero = -1;
-            actualizarEncabezado(nivel);
+        // Oculta los bloques incorrectos después de un segundo.
+        if (partida.isEnPausa()) {
+            pausa = new PauseTransition(Duration.seconds(1));
+            pausa.setOnFinished(event -> {
+                partida.ocultarBloquesIncorrectos();
+                actualizarVista();
 
-            if (parejasEncontradas == totalParejas) {
-                partidaActiva = false;
-                btnGuardarPartida.setDisable(true);
-                lblMensaje.setText("¡Felicidades! Completaste el nivel en " + intentos + " intentos.");
-                mostrarAlerta(Alert.AlertType.INFORMATION, "¡Partida completada!",
-                        "Encontraste todas las parejas en " + intentos + " intentos.");
-            } else {
-                btnGuardarPartida.setDisable(false);
-                lblMensaje.setText("¡Pareja encontrada! Selecciona el siguiente bloque.");
-            }
-        } else {
-            actualizarEncabezado(nivel);
-            enPausa = true;
-            btnGuardarPartida.setDisable(true);
-            lblMensaje.setText("No coinciden. Observa los símbolos...");
-
-            final int f1 = filaPrimero;
-            final int c1 = colPrimero;
-            final int f2 = fila;
-            final int c2 = col;
-
-            PauseTransition pausa = new PauseTransition(Duration.seconds(1));
-            pausa.setOnFinished(e -> {
-                botonesTablero[f1][c1].setText("?");
-                botonesTablero[f2][c2].setText("?");
-                aplicarEstiloOculto(botonesTablero[f1][c1]);
-                aplicarEstiloOculto(botonesTablero[f2][c2]);
-
-                filaPrimero = -1;
-                colPrimero = -1;
-                enPausa = false;
-                btnGuardarPartida.setDisable(false);
-                lblMensaje.setText("Selecciona el primer bloque.");
+                lblMensaje.setText(
+                        "Selecciona el primer bloque."
+                );
             });
             pausa.play();
         }
+
+        // Muestra el resultado al completar todas las parejas.
+        if (partida.isFinalizada()) {
+            mostrarAlerta(
+                    Alert.AlertType.INFORMATION,
+                    "¡Partida completada!",
+                    "Encontraste todas las parejas en "
+                            + partida.getIntentos() + " intentos."
+            );
+        }
     }
 
-    private void actualizarEncabezado(String nivel) {
-        lblNivelActual.setText("Nivel actual · " + nivel);
-        lblIntentos.setText("Intentos · " + intentos);
-        lblParejas.setText("Parejas · " + parejasEncontradas + " de " + totalParejas);
+    // Actualiza los botones y la información de la partida.
+    private void actualizarVista() {
+        Tablero tablero = partida.getTablero();
+        for (int f = 0; f < tablero.getFilas(); f++) {
+
+            for (int c = 0; c < tablero.getColumnas(); c++) {
+                Bloque bloque = tablero.getBloque(f, c);
+                Button btn = botonesTablero[f][c];
+
+                if (bloque.isEmparejado()) {
+                    btn.setText(bloque.getSimbolo() + " ✓");
+                    aplicarEstiloEmparejado(btn);
+                } else if (bloque.isVolteado()) {
+                    btn.setText(bloque.getSimbolo());
+                    aplicarEstiloVolteado(btn);
+
+                } else {
+                    btn.setText("?");
+                    aplicarEstiloOculto(btn);
+                }
+            }
+        }
+
+        lblNivelActual.setText(
+                "Nivel actual · " + partida.getNivel().getNombre()
+        );
+
+        lblIntentos.setText(
+                "Intentos · " + partida.getIntentos()
+        );
+
+        lblParejas.setText(
+                "Parejas · " + partida.getParejasEncontradas()
+                        + " de " + partida.getTotalParejas()
+        );
+
+        btnGuardarPartida.setDisable(!partida.puedeGuardar());
+    }
+
+    // Detiene una pausa pendiente antes de cambiar de partida.
+    private void detenerPausa() {
+
+        if (pausa != null) {
+            pausa.stop();
+            pausa = null;
+        }
     }
 
     private void aplicarEstiloOculto(Button btn) {
