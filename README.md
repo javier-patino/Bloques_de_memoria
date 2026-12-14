@@ -64,24 +64,24 @@ el desarrollo del proyecto.
 
 | N.º | Prueba | Resultado esperado y obtenido | Evidencia |
 |---|---|---|---|
-| 01 | Nivel fácil | Se generan 8 bloques y 4 parejas. | [Ver evidencia](evidencias/01_Nivel_facil.png) |
-| 02 | Nivel intermedio | Se generan 16 bloques y 8 parejas. | [Ver evidencia](evidencias/02_Nivel_intermedio.png) |
-| 03 | Nivel avanzado | Se generan 24 bloques y 12 parejas. | [Ver evidencia](evidencias/03_Nivel_avanzado.png) |
-| 04 | Pareja correcta | Los bloques permanecen visibles y aumenta el contador de parejas. | [Ver evidencia](evidencias/04_Pareja_correcta.png) |
-| 05 | Pareja incorrecta | Los bloques se ocultan después de un segundo. | [Ver video](evidencias/05_Pareja_incorrecta.mp4) |
-| 06 | Clic repetido | No aumenta el contador de intentos. | [Ver evidencia](evidencias/06_Clic_repetido.png) |
-| 07 | Bloqueo durante la pausa | Se ignoran otras selecciones mientras se muestran dos bloques diferentes. | [Ver video](evidencias/07_Bloqueo_durante_partida.mp4) |
-| 08 | Guardado deshabilitado | No se permite guardar con un bloque pendiente de comparación. | [Ver evidencia](evidencias/08_Guardado_deshabilitado.png) |
-| 09 | Partida completada | Se muestra el mensaje de felicitaciones y los intentos realizados. | [Ver evidencia](evidencias/09_Partida_completada.png) |
-| 10 | Guardar partida | Se muestra la confirmación del guardado. | [Ver evidencia](evidencias/10_Partida_guardada.png) |
-| 11 | Archivo binario | Se genera el archivo partida.dat. | [Ver evidencia](evidencias/11_Archivo_binario.png) |
-| 12 | Recuperar partida | Se recupera el tablero con los datos guardados. | [Ver evidencia](evidencias/12_Partida_recuperada.png) |
-| 13 | Completar partida recuperada | Se permite finalizar la partida normalmente. | [Ver evidencia](evidencias/13_Partida_recuperada_completa.png) |
-| 14 | Archivo inexistente | Se informa que no hay una partida guardada. | [Ver evidencia](evidencias/14_Archivo_inexistente.png) |
-| 15 | Archivo inválido | Se muestra un mensaje de error. | [Ver evidencia](evidencias/15_Archivo_invalido.png) |
-| 16 | Nivel avanzado completado | Se encuentran las 12 parejas y finaliza la partida. | [Ver evidencia](evidencias/16_Nivel_avanzado_completado.png) |
-| 17 | Reemplazo del guardado | La nueva partida guardada reemplaza la anterior. | [Ver evidencia](evidencias/17_Reemplazo_partida_guardada.png) |
-| 18 | Recuperación después de un error | Se permite iniciar una nueva partida después del error. | [Ver video](evidencias/18_Recuperacion_despues_de_error.mp4) |
+| 01 | Nivel fácil | Se generan 8 bloques y 4 parejas. | [Ver evidencia](Evidencias/01_Nivel_facil.png) |
+| 02 | Nivel intermedio | Se generan 16 bloques y 8 parejas. | [Ver evidencia](Evidencias/02_Nivel_intermedio.png) |
+| 03 | Nivel avanzado | Se generan 24 bloques y 12 parejas. | [Ver evidencia](Evidencias/03_Nivel_avanzado.png) |
+| 04 | Pareja correcta | Los bloques permanecen visibles y aumenta el contador de parejas. | [Ver evidencia](Evidencias/04_Pareja_correcta.png) |
+| 05 | Pareja incorrecta | Los bloques se ocultan después de un segundo. | [Ver video](Evidencias/05_Pareja_incorrecta.mp4) |
+| 06 | Clic repetido | No aumenta el contador de intentos. | [Ver evidencia](Evidencias/06_Clic_repetido.png) |
+| 07 | Bloqueo durante la pausa | Se ignoran otras selecciones mientras se muestran dos bloques diferentes. | [Ver video](Evidencias/07_Bloqueo_durante_partida.mp4) |
+| 08 | Guardado deshabilitado | No se permite guardar con un bloque pendiente de comparación. | [Ver evidencia](Evidencias/08_Guardado_deshabilitado.png) |
+| 09 | Partida completada | Se muestra el mensaje de felicitaciones y los intentos realizados. | [Ver evidencia](Evidencias/09_Partida_completada.png) |
+| 10 | Guardar partida | Se muestra la confirmación del guardado. | [Ver evidencia](Evidencias/10_Partida_guardada.png) |
+| 11 | Archivo binario | Se genera el archivo partida.dat. | [Ver evidencia](Evidencias/11_Archivo_binario.png) |
+| 12 | Recuperar partida | Se recupera el tablero con los datos guardados. | [Ver evidencia](Evidencias/12_Partida_recuperada.png) |
+| 13 | Completar partida recuperada | Se permite finalizar la partida normalmente. | [Ver evidencia](Evidencias/13_Partida_recuperada_completa.png) |
+| 14 | Archivo inexistente | Se informa que no hay una partida guardada. | [Ver evidencia](Evidencias/14_Archivo_inexistente.png) |
+| 15 | Archivo inválido | Se muestra un mensaje de error. | [Ver evidencia](Evidencias/15_Archivo_invalido.png) |
+| 16 | Nivel avanzado completado | Se encuentran las 12 parejas y finaliza la partida. | [Ver evidencia](Evidencias/16_Nivel_avanzado_completado.png) |
+| 17 | Reemplazo del guardado | La nueva partida guardada reemplaza la anterior. | [Ver evidencia](Evidencias/17_Reemplazo_partida_guardada.png) |
+| 18 | Recuperación después de un error | Se permite iniciar una nueva partida después del error. | [Ver video](Evidencias/18_Recuperacion_despues_de_error.mp4) |
 
 
 Universidad del Valle - 2026
