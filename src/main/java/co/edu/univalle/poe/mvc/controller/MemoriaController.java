@@ -1,11 +1,13 @@
 package co.edu.univalle.poe.mvc.controller;
 
+import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,10 +42,7 @@ public class MemoriaController {
 
     private int filaPrimero = -1;
     private int colPrimero = -1;
-    private int filaFallido1 = -1;
-    private int colFallido1 = -1;
-    private int filaFallido2 = -1;
-    private int colFallido2 = -1;
+    private boolean enPausa = false;
     private boolean partidaActiva = false;
 
     @FXML
@@ -79,7 +78,7 @@ public class MemoriaController {
         parejasEncontradas = 0;
         filaPrimero = -1;
         colPrimero = -1;
-        limpiarIndicesFallidos();
+        enPausa = false;
         partidaActiva = true;
 
         prepararTablero(filasActual, columnasActual, totalParejas);
@@ -90,7 +89,7 @@ public class MemoriaController {
 
     @FXML
     public void guardarPartida() {
-        if (!partidaActiva || filaPrimero != -1) {
+        if (!partidaActiva || enPausa || filaPrimero != -1) {
             return;
         }
         lblMensaje.setText("Pendiente de conectar serialización.");
@@ -140,15 +139,9 @@ public class MemoriaController {
     }
 
     private void manejarClicBloque(int fila, int col) {
-        if (!partidaActiva || emparejados[fila][col]) {
+        if (!partidaActiva || enPausa || emparejados[fila][col]) {
             return;
         }
-
-        // Si había una pareja fallida del turno anterior, ocultarla antes de seguir
-        if (filaFallido1 != -1) {
-            ocultarParFallidoAnterior();
-        }
-
         if (fila == filaPrimero && col == colPrimero) {
             return;
         }
@@ -197,31 +190,30 @@ public class MemoriaController {
             }
         } else {
             actualizarEncabezado(nivel);
-            filaFallido1 = filaPrimero;
-            colFallido1 = colPrimero;
-            filaFallido2 = fila;
-            colFallido2 = col;
+            enPausa = true;
+            btnGuardarPartida.setDisable(true);
+            lblMensaje.setText("No coinciden. Observa los símbolos...");
 
-            filaPrimero = -1;
-            colPrimero = -1;
-            btnGuardarPartida.setDisable(false);
-            lblMensaje.setText("No coinciden. Selecciona otro bloque para continuar.");
+            final int f1 = filaPrimero;
+            final int c1 = colPrimero;
+            final int f2 = fila;
+            final int c2 = col;
+
+            PauseTransition pausa = new PauseTransition(Duration.seconds(1));
+            pausa.setOnFinished(e -> {
+                botonesTablero[f1][c1].setText("?");
+                botonesTablero[f2][c2].setText("?");
+                aplicarEstiloOculto(botonesTablero[f1][c1]);
+                aplicarEstiloOculto(botonesTablero[f2][c2]);
+
+                filaPrimero = -1;
+                colPrimero = -1;
+                enPausa = false;
+                btnGuardarPartida.setDisable(false);
+                lblMensaje.setText("Selecciona el primer bloque.");
+            });
+            pausa.play();
         }
-    }
-
-    private void ocultarParFallidoAnterior() {
-        botonesTablero[filaFallido1][colFallido1].setText("?");
-        botonesTablero[filaFallido2][colFallido2].setText("?");
-        aplicarEstiloOculto(botonesTablero[filaFallido1][colFallido1]);
-        aplicarEstiloOculto(botonesTablero[filaFallido2][colFallido2]);
-        limpiarIndicesFallidos();
-    }
-
-    private void limpiarIndicesFallidos() {
-        filaFallido1 = -1;
-        colFallido1 = -1;
-        filaFallido2 = -1;
-        colFallido2 = -1;
     }
 
     private void actualizarEncabezado(String nivel) {
