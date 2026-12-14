@@ -51,7 +51,7 @@ public class Tablero implements Serializable {
 
         int indice = 0;
 
-        // Organiza los bloques dentro de la matriz.
+        // Se organiza los bloques dentro de la matriz.
         for (int fila = 0; fila < nivel.getFilas(); fila++) {
 
             for (int columna = 0; columna < nivel.getColumnas(); columna++) {
